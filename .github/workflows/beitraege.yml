@@ -2,7 +2,7 @@ name: Beitraege posten
 
 on:
   schedule:
-    - cron: "40 13 * * *"        # 14:40 Winterzeit / 15:40 Sommerzeit - gegen 15 Uhr
+    - cron: "43 13 * * *"        # Reserve - Hauptausloeser ist Make.com; run.py postet nur 14:30-16:15
   workflow_dispatch:             # Knopf zum Selberstarten
     inputs:
       typ:
@@ -29,8 +29,8 @@ jobs:
         kunde: [prime-doener]     # DönerFabriq steht hier bewusst NICHT drin:
                                   # dort werden nur Stories gepostet.
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt

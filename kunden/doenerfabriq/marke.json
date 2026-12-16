@@ -1,4 +1,5 @@
 {
+  "aktiv": false,
   "name": "DönerFabriq",
   "instagram_handle": "doenerfabrik_official",
   "logo": "logo.png",
@@ -19,5 +20,7 @@
     "1zOR3NzAmLG7GJSMV-JIsDoycEbG_qRkw",
     "1wazMsAZ9MYjyS5GQBst-wv6TIkKHMPjj"
   ],
-  "drive_hinweis": "Bearbeitet und Unbearbeitet aus 'Dönerfabriq, Gaggenau/Bilder'"
+  "drive_hinweis": "Bearbeitet und Unbearbeitet aus 'Dönerfabriq, Gaggenau/Bilder'",
+  "secret_token": "IG_TOKEN_DOENERFABRIQ",
+  "secret_account_id": "IG_ACCOUNT_DOENERFABRIQ"
 }

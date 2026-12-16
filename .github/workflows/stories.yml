@@ -1,16 +1,28 @@
 name: Stories posten
 
+# Hauptausloeser ist Make.com (10:12 und Nachholer 10:52 deutsche Zeit, minutengenau).
+# Die GitHub-Zeitplaene unten sind nur Reserve: GitHub startet sie oft Stunden zu spaet.
+# Darum postet run.py nur im Fenster 10:00-11:45 und hoechstens einmal pro Tag.
+
 on:
   schedule:
-    - cron: "17 9 * * *"         # 10:17 Winterzeit / 11:17 Sommerzeit - immer im Fenster 10:00-11:30
-  workflow_dispatch:             # Knopf zum Selberstarten
+    - cron: "23 9 * * *"         # Reserve (10:23 Winterzeit)
+    - cron: "41 8 * * *"         # Reserve (10:41 Sommerzeit)
+  workflow_dispatch:
     inputs:
       kunde:
         description: "Nur fuer diesen Kunden posten (leer = alle)"
         required: false
         default: ""
+      sofort:
+        description: "Zeitfenster ignorieren (nur fuer Handstart)"
+        required: false
+        default: false
+        type: boolean
 
-concurrency: posten               # nie zwei Laeufe gleichzeitig
+concurrency:
+  group: posten
+  cancel-in-progress: false
 
 permissions:
   contents: write                 # darf das gepostete Bild ins Repo schreiben
@@ -19,21 +31,25 @@ permissions:
 jobs:
   story:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       max-parallel: 1
       fail-fast: false
       matrix:
-        kunde: [prime-doener]     # DoenerFabriq ist vorerst rausgenommen (17.11.2026)
+        kunde: [prime-doener, doenerfabriq]   # doenerfabriq: aktiv=false in marke.json
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
       - run: pip install -r requirements.txt
-      - if: ${{ inputs.kunde == '' || inputs.kunde == matrix.kunde }}
-        run: python skripte/run.py --kunde ${{ matrix.kunde }} --typ story
+      - if: ${{ !inputs.kunde || inputs.kunde == matrix.kunde }}
+        run: python skripte/run.py --kunde ${{ matrix.kunde }} --typ story ${{ inputs.sofort && '--sofort' || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GOOGLE_DIENSTKONTO: ${{ secrets.GOOGLE_DIENSTKONTO }}
           IG_TOKEN_PRIMEDOENER: ${{ secrets.IG_TOKEN_PRIMEDOENER }}
           IG_ACCOUNT_PRIMEDOENER: ${{ secrets.IG_ACCOUNT_PRIMEDOENER }}
+          IG_TOKEN_DOENERFABRIQ: ${{ secrets.IG_TOKEN_DOENERFABRIQ }}
+          IG_ACCOUNT_DOENERFABRIQ: ${{ secrets.IG_ACCOUNT_DOENERFABRIQ }}

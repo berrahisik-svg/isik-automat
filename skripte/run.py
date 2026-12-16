@@ -36,6 +36,46 @@ BASIS = render.BASIS
 ZEITZONE = zoneinfo.ZoneInfo("Europe/Berlin")
 RESTWARNUNG = 8          # ab so wenigen offenen Eintraegen gibt es eine Erinnerung
 
+# Zeitfenster (deutsche Zeit), in dem gepostet werden darf. Kommt ein Lauf zu spaet
+# (z.B. weil GitHub den Zeitplan verschleppt), wird NICHT gepostet - lieber keine
+# Story als eine um 3 Uhr nachts.
+FENSTER = {"story": ("10:00", "11:45"), "feed": ("14:30", "16:15"), "feedfoto": ("14:30", "16:15")}
+
+
+def im_fenster(typ, jetzt=None):
+    jetzt = jetzt or dt.datetime.now(ZEITZONE)
+    von, bis = (dt.time.fromisoformat(x) for x in FENSTER[typ])
+    return von <= jetzt.time() <= bis
+
+
+def status_pfad(kunde):
+    return os.path.join(BASIS, "kunden", kunde, "status.json")
+
+
+def lade_status(kunde):
+    p = status_pfad(kunde)
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+
+def schon_gepostet(kunde, art, tag):
+    """art = 'story' oder 'feed'. Verhindert zwei Stories am selben Tag."""
+    return lade_status(kunde).get(art) == tag.isoformat()
+
+
+def merke_gepostet(kunde, art, tag, mid, quelle):
+    s = lade_status(kunde)
+    s[art] = tag.isoformat()
+    s[f"{art}_zeit"] = dt.datetime.now(ZEITZONE).isoformat(timespec="minutes")
+    s[f"{art}_id"] = mid
+    s[f"{art}_quelle"] = quelle
+    with open(status_pfad(kunde), "w", encoding="utf-8") as f:
+        json.dump(s, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return os.path.relpath(status_pfad(kunde), BASIS)
+
 
 def heute():
     return dt.datetime.now(ZEITZONE).date()
@@ -249,10 +289,28 @@ def main():
                    help="feedfoto = Beitrag nur Bild, ohne Text, frisch aus Drive")
     p.add_argument("--trocken", action="store_true", help="nur rendern, nicht posten")
     p.add_argument("--datum", help="zum Testen: so tun, als waere dieser Tag (JJJJ-MM-TT)")
+    p.add_argument("--sofort", action="store_true",
+                   help="Zeitfenster ignorieren (nur fuer Handstart)")
     a = p.parse_args()
     tag = dt.date.fromisoformat(a.datum) if a.datum else heute()
+    art = "story" if a.typ == "story" else "feed"
 
     marke = render.lade_marke(a.kunde)
+    if not marke.get("aktiv", True):
+        print(f"{a.kunde}: in marke.json auf aktiv=false gestellt - es wird nichts gepostet.")
+        return
+    if not a.trocken:
+        jetzt = dt.datetime.now(ZEITZONE)
+        if not a.sofort and not im_fenster(a.typ, jetzt):
+            print(f"{a.kunde}/{a.typ}: {jetzt:%H:%M} Uhr liegt ausserhalb des Fensters "
+                  f"{FENSTER[a.typ][0]}-{FENSTER[a.typ][1]} - kein Post.")
+            return
+        if schon_gepostet(a.kunde, art, tag):
+            print(f"{a.kunde}/{art}: heute ({tag}) schon gepostet - nichts zu tun.")
+            return
+        if art == "story" and schon_gepostet(a.kunde, "feed", tag):
+            print(f"{a.kunde}: heute lief schon ein Beitrag - keine Story.")
+            return
     if not a.trocken and not (os.environ.get(marke["secret_token"])
                               and os.environ.get(marke["secret_account_id"])):
         print(f"{a.kunde}: Instagram-Zugangsdaten fehlen - uebersprungen.")
@@ -308,6 +366,10 @@ def main():
     else:
         mid = post.story(account, token, adresse)
     print("veroeffentlicht:", mid)
+    # Sofort festhalten, dass heute gepostet wurde - schuetzt vor Doppel-Posts,
+    # auch wenn danach beim Aufraeumen noch etwas schiefgeht.
+    committe([merke_gepostet(a.kunde, art, tag, mid, eintrag.get("quelle", eintrag.get("foto", "")))],
+             f"{a.kunde}: {art} am {tag.isoformat()} gepostet")
 
     if zustand is None:
         # Eintrag kam aus dem Plan -> dort als erledigt markieren
