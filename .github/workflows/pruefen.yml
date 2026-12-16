@@ -46,6 +46,21 @@ jobs:
           print('DoenerFabriq verbunden:', post.pruefe_token(a, t))
           "
 
+      - name: Schutz gegen Vertauschen
+        if: always()
+        env:
+          IG_TOKEN_PRIMEDOENER: ${{ secrets.IG_TOKEN_PRIMEDOENER }}
+          IG_ACCOUNT_PRIMEDOENER: ${{ secrets.IG_ACCOUNT_PRIMEDOENER }}
+          IG_TOKEN_DOENERFABRIQ: ${{ secrets.IG_TOKEN_DOENERFABRIQ }}
+          IG_ACCOUNT_DOENERFABRIQ: ${{ secrets.IG_ACCOUNT_DOENERFABRIQ }}
+        run: |
+          python -c "
+          import sys; sys.path.insert(0, 'skripte')
+          import run, render
+          for k in ('prime-doener', 'doenerfabriq'):
+              run.pruefe_kein_vertauschen(k, render.lade_marke(k))
+          "
+
       - name: Google Drive
         if: always()
         env:
