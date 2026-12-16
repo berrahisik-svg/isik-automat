@@ -1,7 +1,7 @@
 name: Stories posten
 
-# Hauptausloeser ist Make.com (10:12 und Nachholer 10:52 deutsche Zeit, minutengenau):
-# Make legt ein Issue "Story-Start" an, das startet diesen Workflow sofort.
+# Hauptausloeser: geplante Claude-Aufgaben "Story-Automat Start 10:12" und
+# "Story-Automat Nachholer 10:52" (deutsche Zeit) starten den Workflow per API.
 # Die GitHub-Zeitplaene unten sind nur Reserve: GitHub startet sie oft Stunden zu spaet.
 # Darum postet run.py nur im Fenster 10:00-11:45 und hoechstens einmal pro Tag.
 
@@ -9,8 +9,6 @@ on:
   schedule:
     - cron: "23 9 * * *"         # Reserve (10:23 Winterzeit)
     - cron: "41 8 * * *"         # Reserve (10:41 Sommerzeit)
-  issues:
-    types: [opened]               # Make.com legt ein Issue "Story-Start" an -> startet sofort
   workflow_dispatch:
     inputs:
       kunde:
@@ -33,7 +31,6 @@ permissions:
 
 jobs:
   story:
-    if: ${{ github.event_name != 'issues' || (github.event.issue.title == 'Story-Start' && github.event.issue.user.login == 'berrahisik-svg') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -58,12 +55,3 @@ jobs:
           IG_TOKEN_DOENERFABRIQ: ${{ secrets.IG_TOKEN_DOENERFABRIQ }}
           IG_ACCOUNT_DOENERFABRIQ: ${{ secrets.IG_ACCOUNT_DOENERFABRIQ }}
 
-  aufraeumen:
-    # Das Start-Issue von Make wieder schliessen, damit sich nichts ansammelt.
-    if: ${{ always() && github.event_name == 'issues' && github.event.issue.title == 'Story-Start' }}
-    needs: story
-    runs-on: ubuntu-latest
-    steps:
-      - run: gh issue close ${{ github.event.issue.number }} -R ${{ github.repository }} --comment "Lauf erledigt." || true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
