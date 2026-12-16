@@ -282,6 +282,30 @@ def erinnerung_fotos(kunde, anzahl):
                   timeout=30)
 
 
+def pruefe_kein_vertauschen(kunde, marke):
+    """Schutz gegen vertauschte Kunden - bricht ab, bevor irgendetwas gepostet wird.
+
+    1. Der Instagram-Zugang muss genau auf den Account zeigen, der in marke.json steht.
+    2. Kein Drive-Ordner dieses Kunden darf auch bei einem anderen Kunden eingetragen sein.
+    """
+    soll = marke.get("instagram_handle", "").lower().lstrip("@")
+    ist = post.pruefe_token(os.environ[marke["secret_account_id"]],
+                            os.environ[marke["secret_token"]]).get("username", "").lower()
+    if not soll or ist != soll:
+        raise SystemExit(f"STOPP {kunde}: Zugang zeigt auf @{ist}, erwartet @{soll} - nichts gepostet.")
+    eigene = set(marke.get("drive_ordner") or [])
+    for anderer in os.listdir(os.path.join(BASIS, "kunden")):
+        if anderer == kunde:
+            continue
+        pfad = os.path.join(BASIS, "kunden", anderer, "marke.json")
+        if os.path.exists(pfad):
+            with open(pfad, encoding="utf-8") as f:
+                fremd = set(json.load(f).get("drive_ordner") or [])
+            if eigene & fremd:
+                raise SystemExit(f"STOPP {kunde}: Drive-Ordner auch bei {anderer} eingetragen - nichts gepostet.")
+    print(f"{kunde}: Zugang zeigt auf @{ist} - passt.")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--kunde", required=True)
@@ -315,6 +339,8 @@ def main():
                               and os.environ.get(marke["secret_account_id"])):
         print(f"{a.kunde}: Instagram-Zugangsdaten fehlen - uebersprungen.")
         return
+    if not a.trocken:
+        pruefe_kein_vertauschen(a.kunde, marke)
     if a.typ in ("feed", "feedfoto") and not marke.get("postet_feed", False):
         print(f"{a.kunde}: Feed-Posts sind fuer diesen Kunden abgeschaltet - nichts zu tun.")
         return
