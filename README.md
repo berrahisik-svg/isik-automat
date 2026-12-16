@@ -4,12 +4,13 @@
 > GitHubs eigener Zeitplan ist unzuverlässig (Starts bis 19 Std. zu spät, manche Tage gar nicht).
 > Deshalb wird der Automat von außen gestartet, minutengenau nach deutscher Zeit:
 >
-> 1. **Claude-Aufgabe** „Story-Automat Start 10:12“ (meldet sich per Push, wenn etwas schiefgeht)
-> 2. **Claude-Aufgabe** „Story-Automat Nachholer 10:52“
+> 1. **Make.com** – Szenario „Story-Automat: Start 10:12“ (9229745)
+> 2. **Make.com** – Szenario „Story-Automat: Nachholer 10:52“ (9229748)
 > 3. GitHub-Zeitplan als letzte Reserve
 >
-> Make.com geht dafür nicht: die GitHub-Verbindung von Make bekommt keine Schreibrechte
-> (Scopes leer), Workflow-Start wird mit 403 abgelehnt. Szenarien 9229745/9229748 sind aus.
+> Make nutzt die GitHub-Verbindung 14033334 mit Schreibrechten (Scope `repo`) und ruft
+> `POST /repos/berrahisik-svg/isik-automat/actions/workflows/stories.yml/dispatches` auf.
+> Die ältere Verbindung 14032604 hat nur Leserechte und wird nicht benutzt.
 >
 > Schutz gegen Vertauschen: vor jedem Post prüft `run.py`, dass der Instagram-Zugang genau auf
 > den Account aus `marke.json` zeigt und kein Drive-Ordner bei zwei Kunden eingetragen ist.

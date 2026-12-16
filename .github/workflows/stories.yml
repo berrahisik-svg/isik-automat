@@ -1,7 +1,7 @@
 name: Stories posten
 
-# Hauptausloeser: geplante Claude-Aufgaben "Story-Automat Start 10:12" und
-# "Story-Automat Nachholer 10:52" (deutsche Zeit) starten den Workflow per API.
+# Hauptausloeser: Make.com-Szenarien "Story-Automat: Start 10:12" und
+# "Story-Automat: Nachholer 10:52" (deutsche Zeit) starten den Workflow per API.
 # Die GitHub-Zeitplaene unten sind nur Reserve: GitHub startet sie oft Stunden zu spaet.
 # Darum postet run.py nur im Fenster 10:00-11:45 und hoechstens einmal pro Tag.
 
