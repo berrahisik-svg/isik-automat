@@ -1,5 +1,18 @@
 # Der Automat
 
+> **Stand 16.12.2026 – so wird er gestartet (wichtig):**
+> GitHubs eigener Zeitplan ist unzuverlässig (Starts bis 19 Std. zu spät, manche Tage gar nicht).
+> Deshalb wird der Automat von außen gestartet, minutengenau nach deutscher Zeit:
+>
+> 1. **Make.com** – Szenario „Story-Automat: Start 10:12“ und „Story-Automat: Nachholer 10:52“
+> 2. **Claude-Aufgabe** „Story-Automat Reserve-Start“ um 10:33
+> 3. GitHub-Zeitplan als letzte Reserve
+>
+> Egal wie oft er gestartet wird: `run.py` postet **nur zwischen 10:00 und 11:45 Uhr** und
+> **höchstens eine Story pro Tag und Kunde** (Merker in `kunden/<kunde>/status.json`).
+> Kunden ein-/ausschalten: `"aktiv": true/false` in `kunden/<kunde>/marke.json`.
+> Handstart außerhalb des Fensters: Actions → Stories posten → Run workflow → Haken „sofort“.
+
 Postet jeden Tag eine Story und alle paar Tage einen Beitrag auf Instagram — ohne dass
 jemand daran denken muss. Läuft kostenlos auf GitHub.
 
