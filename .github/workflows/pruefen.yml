@@ -31,6 +31,21 @@ jobs:
           print('Instagram verbunden:', post.pruefe_token(a, t))
           "
 
+      - name: Instagram DoenerFabriq
+        if: always()
+        env:
+          IG_TOKEN_DOENERFABRIQ: ${{ secrets.IG_TOKEN_DOENERFABRIQ }}
+          IG_ACCOUNT_DOENERFABRIQ: ${{ secrets.IG_ACCOUNT_DOENERFABRIQ }}
+        run: |
+          python -c "
+          import os, sys; sys.path.insert(0, 'skripte')
+          import post
+          t = os.environ.get('IG_TOKEN_DOENERFABRIQ'); a = os.environ.get('IG_ACCOUNT_DOENERFABRIQ')
+          if not t or not a:
+              print('DoenerFabriq: Secrets fehlen'); raise SystemExit(0)
+          print('DoenerFabriq verbunden:', post.pruefe_token(a, t))
+          "
+
       - name: Google Drive
         if: always()
         env:
