@@ -12,6 +12,15 @@
 > `POST /repos/berrahisik-svg/isik-automat/actions/workflows/stories.yml/dispatches` auf.
 > Die ältere Verbindung 14032604 hat nur Leserechte und wird nicht benutzt.
 >
+> **Kontrolle und Vorschau (seit 21.12.2026), alles in Make, Mails an info@isikdesigns.de:**
+> - „Story-Automat: Vorschau 20:00“ (9339018): baut die Story von morgen ohne zu posten
+>   (`vorschau.yml` → `vorschau/<kunde>/morgen.jpg`) und schickt sie als Mail mit Bild.
+> - „Story-Automat: Kontrolle 11:30“ (9339003): liest `kunden/prime-doener/status.json`.
+>   Mail, wenn heute keine Story rausging, oder wenn weniger als 10 unbenutzte Fotos übrig sind.
+> - Texte: nur allgemeine Texte, die zu jedem Foto passen (`texte.json`). Produkttexte wie
+>   „STEAK VOM SPIESS“ liegen in `texte_nur_passendes_foto` und werden nicht automatisch benutzt.
+> - Abwechslung: Fotos mit Bildnummer nah an den letzten 4 Story-Fotos kommen später dran.
+>
 > Schutz gegen Vertauschen: vor jedem Post prüft `run.py`, dass der Instagram-Zugang genau auf
 > den Account aus `marke.json` zeigt und kein Drive-Ordner bei zwei Kunden eingetragen ist.
 >
