@@ -288,6 +288,8 @@ def automatik(kunde, marke, tag, als_feed=False):
         eintrag.update(texte[nr % len(texte)])
     z["_foto_id"] = foto["id"]
     z["_serie"] = verbraucht
+    # Wie viele unbenutzte Fotos nach diesem Post noch im Drive liegen (fuer die Warnung).
+    z["rest"] = max(0, len(offen) - 1 - len(verbraucht))
     return eintrag, z
 
 
@@ -447,7 +449,14 @@ def main():
         zustand["zuletzt"] = f"{tag.isoformat()} {eintrag.get('quelle', '')}"
         zustand["letzte"] = ([eintrag.get("quelle", "")] + zustand.get("letzte", []))[:MERKEN]
         speichere_zustand(a.kunde, zustand)
-        committe([os.path.relpath(zustand_pfad(a.kunde), BASIS)],
+        st = lade_status(a.kunde)
+        st["fotos_uebrig"] = zustand.get("rest")
+        with open(status_pfad(a.kunde), "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        print("unbenutzte Fotos uebrig:", zustand.get("rest"))
+        committe([os.path.relpath(zustand_pfad(a.kunde), BASIS),
+                  os.path.relpath(status_pfad(a.kunde), BASIS)],
                  f"{a.kunde}: Foto {eintrag.get('quelle', '')} verwendet")
 
 
