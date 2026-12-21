@@ -184,6 +184,31 @@ def speichere_zustand(kunde, z):
         f.write("\n")
 
 
+ABSTAND_NUMMER = 6      # Bildnummern naeher als das gelten als "gleiches Motiv"
+MERKEN = 4              # so viele zuletzt gepostete Fotos werden beachtet
+
+
+def _nummer(name):
+    import re
+    m = re.search(r"(\d{3,})", name or "")
+    return int(m.group(1)) if m else None
+
+
+def abwechslung(offen, letzte):
+    """Erstes Foto, das nicht direkt neben einem der letzten Story-Fotos liegt."""
+    nummern = [n for n in (_nummer(x) for x in letzte) if n is not None]
+    if not nummern:
+        return offen
+    for i, f in enumerate(offen):
+        n = _nummer(f["name"])
+        if n is None or all(abs(n - m) >= ABSTAND_NUMMER for m in nummern):
+            if i:
+                print(f"Abwechslung: {f['name']} statt {offen[0]['name']} "
+                      f"(zu nah an {', '.join(letzte)})")
+            return [f] + offen[:i] + offen[i + 1:]
+    return offen
+
+
 def automatik(kunde, marke, tag, als_feed=False):
     """Baut einen Eintrag aus einem frischen Drive-Foto und dem Textpool.
 
@@ -212,6 +237,11 @@ def automatik(kunde, marke, tag, als_feed=False):
         erinnerung_fotos(kunde, len(alle))
         z["fotos"] = []
         offen = alle
+
+    # Abwechslung: Fotos mit naher Bildnummer stammen meist vom selben Gericht
+    # (DSC04116/04117 = zweimal dieselbe Pizza). Solche Nachbarn der letzten
+    # Stories werden nach hinten geschoben, nicht weggeworfen.
+    offen = abwechslung(offen, z.get("letzte", []))
 
     # Serienaufnahmen: aus 2-3 fast gleichen Bildern nur das schaerfste nehmen,
     # die anderen gelten als erledigt und kommen nie dran.
@@ -415,6 +445,7 @@ def main():
         if not zustand.pop("_kein_zaehler", False):
             zustand["zaehler"] += 1          # Textrotation nur bei Stories weiterdrehen
         zustand["zuletzt"] = f"{tag.isoformat()} {eintrag.get('quelle', '')}"
+        zustand["letzte"] = ([eintrag.get("quelle", "")] + zustand.get("letzte", []))[:MERKEN]
         speichere_zustand(a.kunde, zustand)
         committe([os.path.relpath(zustand_pfad(a.kunde), BASIS)],
                  f"{a.kunde}: Foto {eintrag.get('quelle', '')} verwendet")
